@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { ANIMATIONS, PLAYFUL_REACTIONS } from './animationConfig';
+import { getPetConfig, DEFAULT_PET_ID } from './petRegistry';
 
 const REACTION_COOLDOWN_MS = 450;
 
-export function useAnimationController({ paused = false } = {}) {
+export function useAnimationController({
+  paused = false,
+  petId = DEFAULT_PET_ID,
+  selectedAnimation = 'auto',
+  loopAnimation = false,
+  isRoamingMoving = false,
+} = {}) {
+  const pet = getPetConfig(petId);
+  const animations = pet.animations;
+  const reactions = pet.playfulReactions;
+
   const [state, setState] = useState('idle');
   const [frame, setFrame] = useState(0);
 
@@ -26,7 +36,7 @@ export function useAnimationController({ paused = false } = {}) {
     clearBlinkTimer();
     const delay = 3200 + Math.random() * 2800;
     blinkTimerRef.current = setTimeout(() => {
-      if (stateRef.current === 'idle') {
+      if (stateRef.current === 'idle' && !isRoamingMoving && !(loopAnimation && selectedAnimation !== 'auto')) {
         stateRef.current = 'blink';
         frameRef.current = 0;
         repeatLeftRef.current = 1;
@@ -34,11 +44,11 @@ export function useAnimationController({ paused = false } = {}) {
         setFrame(0);
       }
     }, delay);
-  }, [clearBlinkTimer]);
+  }, [clearBlinkTimer, isRoamingMoving, loopAnimation, selectedAnimation]);
 
   const setAnimation = useCallback(
     (nextState, { force = false } = {}) => {
-      const def = ANIMATIONS[nextState];
+      const def = animations[nextState];
       if (!def) return false;
 
       if (!force && nextState !== 'idle' && nextState !== 'blink') {
@@ -57,11 +67,11 @@ export function useAnimationController({ paused = false } = {}) {
       setFrame(0);
       return true;
     },
-    [clearBlinkTimer]
+    [animations, clearBlinkTimer]
   );
 
   const triggerRandomReaction = useCallback(() => {
-    const candidates = PLAYFUL_REACTIONS.filter(
+    const candidates = reactions.filter(
       (name) => name !== lastReactionNameRef.current
     );
     const chosen = candidates[Math.floor(Math.random() * candidates.length)];
@@ -70,7 +80,24 @@ export function useAnimationController({ paused = false } = {}) {
       lastReactionNameRef.current = chosen;
     }
     return started ? chosen : null;
-  }, [setAnimation]);
+  }, [reactions, setAnimation]);
+
+  // React to roaming walk state or selected animation changes
+  useEffect(() => {
+    if (isRoamingMoving && animations.walk) {
+      setAnimation('walk', { force: true });
+      return;
+    }
+
+    if (selectedAnimation !== 'auto' && animations[selectedAnimation]) {
+      setAnimation(selectedAnimation, { force: true });
+      return;
+    }
+
+    if (stateRef.current === 'walk' || loopAnimation) {
+      setAnimation('idle', { force: true });
+    }
+  }, [isRoamingMoving, selectedAnimation, loopAnimation, animations, setAnimation]);
 
   // Frame ticker driven by current animation's FPS (suspended when hidden/sleeping)
   useEffect(() => {
@@ -80,15 +107,21 @@ export function useAnimationController({ paused = false } = {}) {
       return;
     }
 
-    const def = ANIMATIONS[state] || ANIMATIONS.idle;
+    const def = animations[state] || animations.idle;
     const intervalMs = Math.max(40, Math.round(1000 / def.fps));
 
-    if (state === 'idle') {
+    const isContinuousSelected =
+      !isRoamingMoving &&
+      loopAnimation &&
+      selectedAnimation !== 'auto' &&
+      state === selectedAnimation;
+
+    if (state === 'idle' && !isContinuousSelected && !isRoamingMoving) {
       scheduleBlink();
     }
 
     frameTimerRef.current = setInterval(() => {
-      const currentDef = ANIMATIONS[stateRef.current] || ANIMATIONS.idle;
+      const currentDef = animations[stateRef.current] || animations.idle;
       const nextFrame = frameRef.current + 1;
 
       if (nextFrame < currentDef.frames) {
@@ -97,7 +130,12 @@ export function useAnimationController({ paused = false } = {}) {
         return;
       }
 
-      if (currentDef.loop) {
+      const shouldLoop =
+        currentDef.loop ||
+        (isRoamingMoving && stateRef.current === 'walk') ||
+        (loopAnimation && selectedAnimation !== 'auto' && stateRef.current === selectedAnimation);
+
+      if (shouldLoop) {
         frameRef.current = 0;
         setFrame(0);
         return;
@@ -110,10 +148,14 @@ export function useAnimationController({ paused = false } = {}) {
         return;
       }
 
-      // One-shot animation complete -> return to idle
-      stateRef.current = 'idle';
+      // One-shot animation complete -> return to idle (or looped selection)
+      const fallbackState =
+        loopAnimation && selectedAnimation !== 'auto' && animations[selectedAnimation]
+          ? selectedAnimation
+          : 'idle';
+      stateRef.current = fallbackState;
       frameRef.current = 0;
-      setState('idle');
+      setState(fallbackState);
       setFrame(0);
     }, intervalMs);
 
@@ -121,7 +163,16 @@ export function useAnimationController({ paused = false } = {}) {
       clearInterval(frameTimerRef.current);
       clearBlinkTimer();
     };
-  }, [state, paused, scheduleBlink, clearBlinkTimer]);
+  }, [
+    state,
+    paused,
+    animations,
+    isRoamingMoving,
+    loopAnimation,
+    selectedAnimation,
+    scheduleBlink,
+    clearBlinkTimer,
+  ]);
 
   return {
     animationState: state,

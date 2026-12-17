@@ -180,6 +180,24 @@ function drawMooseFrame(opts = {}) {
     fillRect(buf, 31, 44 + by, 5, 7, 'O');
     fillRect(buf, 32, 44 + by, 3, 5, 'b');
     fillRect(buf, 32, 48 + by, 3, 2, 'K');
+  } else if (legs === 'walkL') {
+    // Left leg lifted forward, right leg planted
+    fillRect(buf, 19, 41 + by, 5, 6, 'O');
+    fillRect(buf, 20, 41 + by, 3, 4, 'b');
+    fillRect(buf, 20, 44 + by, 3, 2, 'K');
+
+    fillRect(buf, 31, 44 + by, 5, 7, 'O');
+    fillRect(buf, 32, 44 + by, 3, 5, 'b');
+    fillRect(buf, 32, 48 + by, 3, 2, 'K');
+  } else if (legs === 'walkR') {
+    // Left leg planted, right leg lifted forward
+    fillRect(buf, 20, 44 + by, 5, 7, 'O');
+    fillRect(buf, 21, 44 + by, 3, 5, 'b');
+    fillRect(buf, 21, 48 + by, 3, 2, 'K');
+
+    fillRect(buf, 32, 41 + by, 5, 6, 'O');
+    fillRect(buf, 33, 41 + by, 3, 4, 'b');
+    fillRect(buf, 33, 44 + by, 3, 2, 'K');
   } else {
     // Jump pose (tucked legs)
     fillRect(buf, 19, 43 + by, 5, 5, 'O');
@@ -439,6 +457,15 @@ const animations = {
     drawMooseFrame({ headX: 2, bodyY: -1, eyeState: 'happy', mouthState: 'open' }),
     drawMooseFrame({ headX: -2, bodyY: 0, eyeState: 'happy', mouthState: 'smile', sparkle: 1 }),
     drawMooseFrame({ headX: 2, bodyY: -1, eyeState: 'happy', mouthState: 'open', sparkle: 2 }),
+  ],
+  // 6 frames: cheerful walk cycle
+  walk: [
+    drawMooseFrame({ bodyY: 0, headY: 0, legs: 'walkL' }),
+    drawMooseFrame({ bodyY: -1, headY: -1, antlerY: -1, legs: 'walkL', rightArm: 'wave1' }),
+    drawMooseFrame({ bodyY: 0, headY: 0, legs: 'stand' }),
+    drawMooseFrame({ bodyY: 0, headY: 0, legs: 'walkR' }),
+    drawMooseFrame({ bodyY: -1, headY: -1, antlerY: -1, legs: 'walkR', leftArm: 'up' }),
+    drawMooseFrame({ bodyY: 0, headY: 0, legs: 'stand' }),
   ],
 };
 

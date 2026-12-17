@@ -1,18 +1,49 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import MoosePet from './components/MoosePet';
 import CompactControls from './components/CompactControls';
+import AudioEngineView from './audio/AudioEngineView';
 import { useAnimationController } from './pet/AnimationController';
 import { useMouseInteraction } from './pet/MouseInteractionController';
 
+const DEFAULT_SETTINGS = {
+  selectedPet: 'moose',
+  selectedAnimation: 'auto',
+  loopAnimation: false,
+  roamEnabled: false,
+};
+
+const DEFAULT_MUSIC_STATE = {
+  queue: [],
+  currentIndex: -1,
+  currentTrack: null,
+  favourites: [],
+  localTracks: [],
+  isPlaying: false,
+  currentTime: 0,
+  duration: 0,
+  volume: 0.8,
+  loading: false,
+  error: null,
+};
+
 function getViewName() {
   const params = new URLSearchParams(window.location.search);
-  return params.get('view') === 'controls' ? 'controls' : 'pet';
+  const view = params.get('view');
+  if (view === 'controls') return 'controls';
+  if (view === 'audio') return 'audio';
+  return 'pet';
 }
 
-function PetView({ appMode }) {
+function PetView({ appMode, petSettings, roamingState }) {
   const isPaused = appMode !== 'visible';
   const { animationState, frame, setAnimation, triggerRandomReaction } =
-    useAnimationController({ paused: isPaused });
+    useAnimationController({
+      paused: isPaused,
+      petId: petSettings.selectedPet,
+      selectedAnimation: petSettings.selectedAnimation,
+      loopAnimation: petSettings.loopAnimation,
+      isRoamingMoving: roamingState.isMoving,
+    });
   const [isDragging, setIsDragging] = useState(false);
 
   const handleSingleClick = useCallback(() => {
@@ -44,11 +75,15 @@ function PetView({ appMode }) {
     onDragEnd: handleDragEnd,
   });
 
+  const flipX = roamingState.isMoving && roamingState.direction === 'left';
+
   return (
     <main className="pet-stage">
       <MoosePet
+        petId={petSettings.selectedPet}
         animationState={animationState}
         frame={frame}
+        flipX={flipX}
         isDragging={isDragging}
         pointerHandlers={pointerHandlers}
       />
@@ -59,28 +94,70 @@ function PetView({ appMode }) {
 export default function App() {
   const [view] = useState(() => getViewName());
   const [appMode, setAppMode] = useState('visible');
+  const [petSettings, setPetSettings] = useState(DEFAULT_SETTINGS);
+  const [musicState, setMusicState] = useState(DEFAULT_MUSIC_STATE);
+  const [roamingState, setRoamingState] = useState({
+    isMoving: false,
+    direction: 'right',
+  });
 
   useEffect(() => {
+    if (view === 'audio') return;
     let mounted = true;
+
     window.musipetAPI?.getMode?.().then((mode) => {
       if (mounted && mode) setAppMode(mode);
     });
-    const unsubscribe = window.musipetAPI?.onModeChange?.((mode) => {
+    window.musipetAPI?.getPetSettings?.().then((settings) => {
+      if (mounted && settings) setPetSettings(settings);
+    });
+    window.musipetAPI?.getMusicState?.().then((state) => {
+      if (mounted && state) setMusicState(state);
+    });
+
+    const unsubMode = window.musipetAPI?.onModeChange?.((mode) => {
       if (mounted) setAppMode(mode);
     });
+    const unsubSettings = window.musipetAPI?.onPetSettingsChange?.((settings) => {
+      if (mounted && settings) setPetSettings(settings);
+    });
+    const unsubRoam = window.musipetAPI?.onRoamingStateChange?.((state) => {
+      if (mounted && state) setRoamingState(state);
+    });
+    const unsubMusic = window.musipetAPI?.onMusicStateChange?.((state) => {
+      if (mounted && state) setMusicState(state);
+    });
+
     return () => {
       mounted = false;
-      unsubscribe?.();
+      unsubMode?.();
+      unsubSettings?.();
+      unsubRoam?.();
+      unsubMusic?.();
     };
-  }, []);
+  }, [view]);
+
+  if (view === 'audio') {
+    return <AudioEngineView />;
+  }
 
   if (view === 'controls') {
     return (
       <main className="controls-stage">
-        <CompactControls appMode={appMode} />
+        <CompactControls
+          appMode={appMode}
+          petSettings={petSettings}
+          musicState={musicState}
+        />
       </main>
     );
   }
 
-  return <PetView appMode={appMode} />;
+  return (
+    <PetView
+      appMode={appMode}
+      petSettings={petSettings}
+      roamingState={roamingState}
+    />
+  );
 }

@@ -10,10 +10,13 @@ function getTrayIconPath() {
 
 function createTrayManager({
   getMode,
+  getMusicStatus,
   onShowPet,
   onHidePet,
   onSleepMode,
   onWakeUp,
+  onTogglePlayPause,
+  onOpenSearch,
   onQuit,
 }) {
   const icon = nativeImage.createFromPath(getTrayIconPath());
@@ -22,6 +25,10 @@ function createTrayManager({
 
   function updateMenu() {
     const mode = getMode();
+    const music = getMusicStatus?.() || {};
+    const hasTrack = Boolean(music.hasTrack);
+    const isPlaying = Boolean(music.isPlaying);
+
     const menu = Menu.buildFromTemplate([
       {
         label: 'Show Pet',
@@ -43,6 +50,16 @@ function createTrayManager({
         label: 'Resume / Wake Up',
         enabled: mode !== 'visible',
         click: () => onWakeUp(),
+      },
+      { type: 'separator' },
+      {
+        label: isPlaying ? 'Pause Music' : 'Play Music',
+        enabled: hasTrack,
+        click: () => onTogglePlayPause?.(),
+      },
+      {
+        label: 'Open Music Search',
+        click: () => onOpenSearch?.(),
       },
       { type: 'separator' },
       {
