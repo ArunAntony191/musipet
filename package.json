@@ -1,0 +1,23 @@
+{
+  "name": "musipet",
+  "version": "0.1.0",
+  "description": "MusiPet - A Tiny 2D Desktop Pet & Online Music Player",
+  "main": "electron/main.js",
+  "scripts": {
+    "dev:vite": "vite",
+    "dev:electron": "wait-on http://localhost:5173 && node scripts/run-electron.js --dev",
+    "dev": "concurrently -k \"npm run dev:vite\" \"npm run dev:electron\"",
+    "build": "vite build",
+    "start": "node scripts/run-electron.js"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "electron": "^35.1.2",
+    "wait-on": "^8.0.2"
+  }
+}
