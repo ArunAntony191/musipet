@@ -59,8 +59,10 @@ body,
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
+  min-height: 0;
+  overflow: hidden;
   background: rgba(31, 22, 19, 0.96);
   color: #f6ead9;
   border: 1px solid rgba(214, 165, 102, 0.35);
@@ -70,6 +72,7 @@ body,
 }
 
 .controls-header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -163,6 +166,7 @@ body,
 }
 
 .controls-tabs {
+  flex-shrink: 0;
   display: flex;
   gap: 6px;
   padding: 3px;
@@ -197,9 +201,9 @@ body,
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: 8px;
   min-height: 0;
+  overflow-y: auto;
 }
 
 .anim-grid {
@@ -231,6 +235,7 @@ body,
 }
 
 .toggle-row {
+  flex-shrink: 0;
   display: flex;
   gap: 6px;
 }
@@ -331,9 +336,11 @@ body,
 }
 
 .controls-actions {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 6px;
+  margin-top: auto;
 }
 
 .controls-btn {
@@ -361,6 +368,7 @@ body,
 
 /* Music Player Controls */
 .search-row {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -399,6 +407,7 @@ body,
 }
 
 .now-playing {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -466,6 +475,7 @@ body,
 }
 
 .progress-row {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -487,6 +497,7 @@ body,
 }
 
 .transport-row {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -547,10 +558,11 @@ body,
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-height: 0;
+  overflow: hidden;
   border-top: 1px solid rgba(214, 165, 102, 0.16);
-  padding-top: 6px;
+  padding-top: 8px;
 }
 
 .subpanel-header {

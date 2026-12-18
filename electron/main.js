@@ -18,9 +18,9 @@ const {
 } = require('./music/localMusicManager');
 const { createQueueManager } = require('./music/queueManager');
 
-const CONTROLS_WIDTH = 310;
-const CONTROLS_HEIGHT_COMPACT = 236;
-const CONTROLS_HEIGHT_EXPANDED = 330;
+const CONTROLS_WIDTH = 316;
+const CONTROLS_HEIGHT_COMPACT = 238;
+const CONTROLS_HEIGHT_EXPANDED = 414;
 const CONTROLS_GAP = 8;
 
 protocol.registerSchemesAsPrivileged([
