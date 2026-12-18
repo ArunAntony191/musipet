@@ -406,6 +406,25 @@ body,
   border-color: rgba(46, 196, 182, 0.55);
 }
 
+.provider-btn.yt {
+  background: rgba(255, 93, 115, 0.22);
+  border-color: rgba(255, 93, 115, 0.55);
+  color: #ffb3be;
+}
+
+.provider-btn.audius {
+  background: rgba(46, 196, 182, 0.18);
+  border-color: rgba(46, 196, 182, 0.5);
+  color: #72efe2;
+}
+
+.yt-key-form {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 0;
+}
+
 .now-playing {
   flex-shrink: 0;
   display: flex;

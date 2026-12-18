@@ -47,7 +47,13 @@ contextBridge.exposeInMainWorld('musipetAPI', {
   },
 
   // Music Player API
-  searchOnlineMusic: (query) => ipcRenderer.invoke('music:search-online', String(query || '')),
+  searchOnlineMusic: (query, provider = 'audius') =>
+    ipcRenderer.invoke('music:search-online', {
+      query: String(query || ''),
+      provider: String(provider || 'audius'),
+    }),
+  hasYouTubeKey: () => ipcRenderer.invoke('music:has-yt-key'),
+  saveYouTubeKey: (apiKey) => ipcRenderer.invoke('music:save-yt-key', String(apiKey || '')),
   pickLocalMusic: () => ipcRenderer.invoke('music:pick-local'),
   getMusicState: () => ipcRenderer.invoke('music:get-state'),
   playTrack: (track) => ipcRenderer.send('music:play-track', track),

@@ -11,6 +11,7 @@ const {
 } = require('./windowState');
 const { createTrayManager } = require('./trayManager');
 const audiusProvider = require('./music/audiusProvider');
+const youtubeProvider = require('./music/youtubeProvider');
 const {
   pickLocalFiles,
   getAllowedFilePath,
@@ -289,8 +290,8 @@ function startRoamWalk() {
 
 function createAudioWindow() {
   audioWindow = new BrowserWindow({
-    width: 100,
-    height: 100,
+    width: 320,
+    height: 180,
     show: false,
     skipTaskbar: true,
     webPreferences: {
@@ -678,13 +679,30 @@ function registerIpcHandlers() {
   });
 
   // Music Player IPC
-  ipcMain.handle('music:search-online', async (_event, query) => {
+  ipcMain.handle('music:search-online', async (_event, payload) => {
+    const query = typeof payload === 'string' ? payload : payload?.query || '';
+    const provider = typeof payload === 'object' && payload?.provider === 'youtube' ? 'youtube' : 'audius';
+
     try {
-      const tracks = await audiusProvider.searchTracks(query, 12);
+      const tracks =
+        provider === 'youtube'
+          ? await youtubeProvider.searchTracks(query, 10)
+          : await audiusProvider.searchTracks(query, 12);
       return { ok: true, tracks };
     } catch (err) {
-      return { ok: false, tracks: [], error: err?.message || 'Online search failed' };
+      return {
+        ok: false,
+        tracks: [],
+        code: err?.code || null,
+        error: err?.message || 'Online search failed',
+      };
     }
+  });
+
+  ipcMain.handle('music:has-yt-key', () => youtubeProvider.hasApiKey());
+
+  ipcMain.handle('music:save-yt-key', (_event, apiKey) => {
+    return youtubeProvider.saveApiKey(apiKey);
   });
 
   ipcMain.handle('music:pick-local', async () => {

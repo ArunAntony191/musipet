@@ -16,6 +16,9 @@ export default function CompactControls({ appMode, petSettings, musicState }) {
   const [queueTab, setQueueTab] = useState('queue');
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchProvider, setSearchProvider] = useState('youtube'); // 'youtube' | 'audius'
+  const [hasYtKey, setHasYtKey] = useState(true);
+  const [ytKeyInput, setYtKeyInput] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState(null);
   const [onlineResults, setOnlineResults] = useState([]);
@@ -29,6 +32,12 @@ export default function CompactControls({ appMode, petSettings, musicState }) {
   const isFavourite =
     Boolean(currentTrack) &&
     musicState.favourites?.some((t) => t.id === currentTrack.id);
+
+  useEffect(() => {
+    window.musipetAPI?.hasYouTubeKey?.().then((hasKey) => {
+      setHasYtKey(Boolean(hasKey));
+    });
+  }, []);
 
   useEffect(() => {
     window.musipetAPI?.setControlsExpanded?.(panelMode !== 'player');
@@ -57,18 +66,38 @@ export default function CompactControls({ appMode, petSettings, musicState }) {
     setSearchError(null);
 
     try {
-      const res = await window.musipetAPI?.searchOnlineMusic?.(q);
+      const res = await window.musipetAPI?.searchOnlineMusic?.(q, searchProvider);
       if (res?.ok) {
         setOnlineResults(res.tracks || []);
       } else {
         setOnlineResults([]);
-        setSearchError(res?.error || 'Search failed');
+        if (res?.code === 'MISSING_API_KEY') {
+          setHasYtKey(false);
+          setSearchError('Enter your YouTube Data API v3 key below to search YouTube.');
+        } else {
+          setSearchError(res?.error || 'Search failed');
+        }
       }
     } catch {
       setOnlineResults([]);
       setSearchError('Could not reach music provider');
     } finally {
       setSearching(false);
+    }
+  };
+
+  const handleSaveYtKey = async (e) => {
+    e?.preventDefault?.();
+    const trimmed = ytKeyInput.trim();
+    if (!trimmed) return;
+    const saved = await window.musipetAPI?.saveYouTubeKey?.(trimmed);
+    if (saved) {
+      setHasYtKey(true);
+      setYtKeyInput('');
+      setSearchError(null);
+      if (searchQuery.trim()) {
+        handleSearch();
+      }
     }
   };
 
@@ -142,11 +171,25 @@ export default function CompactControls({ appMode, petSettings, musicState }) {
       </header>
 
       <form className="search-row" onSubmit={handleSearch}>
+        <button
+          type="button"
+          className={`mini-btn provider-btn ${searchProvider === 'youtube' ? 'yt' : 'audius'}`}
+          onClick={() =>
+            setSearchProvider((p) => (p === 'youtube' ? 'audius' : 'youtube'))
+          }
+          title={`Searching ${searchProvider === 'youtube' ? 'YouTube' : 'Audius'} (click to switch)`}
+        >
+          {searchProvider === 'youtube' ? 'YT' : 'AU'}
+        </button>
         <input
           ref={searchInputRef}
           type="text"
           className="search-input"
-          placeholder="Search Audius or filter local..."
+          placeholder={
+            searchProvider === 'youtube'
+              ? 'Search YouTube or filter local...'
+              : 'Search Audius or filter local...'
+          }
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
@@ -292,7 +335,25 @@ export default function CompactControls({ appMode, petSettings, musicState }) {
             </button>
           </div>
           <div className="track-list">
-            {searching && <div className="list-empty">Searching Audius...</div>}
+            {searchProvider === 'youtube' && !hasYtKey && (
+              <form className="yt-key-form" onSubmit={handleSaveYtKey}>
+                <input
+                  type="password"
+                  className="search-input"
+                  placeholder="Paste YouTube Data API v3 key..."
+                  value={ytKeyInput}
+                  onChange={(e) => setYtKeyInput(e.target.value)}
+                />
+                <button type="submit" className="mini-btn">
+                  Save
+                </button>
+              </form>
+            )}
+            {searching && (
+              <div className="list-empty">
+                Searching {searchProvider === 'youtube' ? 'YouTube' : 'Audius'}...
+              </div>
+            )}
             {searchError && <div className="list-error">{searchError}</div>}
             {!searching && !searchError && combinedSearchResults.length === 0 && (
               <div className="list-empty">
@@ -310,6 +371,7 @@ export default function CompactControls({ appMode, petSettings, musicState }) {
                   <span className="track-item-title">{track.title}</span>
                   <span className="track-item-sub">
                     {track.artist} • {track.provider}
+                    {track.duration > 0 ? ` • ${formatTime(track.duration)}` : ''}
                   </span>
                 </button>
                 <button
